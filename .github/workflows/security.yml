@@ -1,0 +1,38 @@
+name: Security
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "17 7 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  trivy:
+    name: Trivy vuln/secret/misconfig scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: aquasecurity/trivy-action@dc5a4291a313344ff7f4d02e940676e17d2b6a89 # v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: vuln,secret,misconfig
+          exit-code: "1"
+          severity: HIGH,CRITICAL
+  live-integrity:
+    name: Live integrity + SSL check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Site up, HTTPS, touch icon, HTML size
+        run: |
+          curl -fsSI https://aspectionstudios.com/ | head -1
+          curl -fsSI https://aspectionstudios.com/apple-touch-icon.svg | head -1
+          size=$(curl -fsS https://aspectionstudios.com/ | wc -c)
+          echo "HTML bytes: $size"
+          test "$size" -lt 65536
